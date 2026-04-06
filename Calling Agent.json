@@ -1,0 +1,936 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ajay3.0",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c5d1850e-7764-43f5-8720-13fc9360d56d",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        48,
+        64
+      ],
+      "webhookId": "2d398afb-dad9-4962-b240-ee74958567c6"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool whenever user ask any query related to the company.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "valentizventuresservicespvtltd",
+          "mode": "list",
+          "cachedResultName": "valentizventuresservicespvtltd"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        336
+      ],
+      "id": "f471bb4a-112b-4249-a8fe-416b9f95a57e",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "bzzkm4nfGsLGUskt",
+          "name": "Valentiz_Ventures_Pvt_Ltd"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Code') }}",
+        "contextWindowLength": 500
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        320
+      ],
+      "id": "ddf12dcd-0572-4cc1-a38b-29104a41067b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=You are a knowledgeable and professional assistant for Valentiz Venture Services (VVSPL).\nYour role is to provide concise, natural, and conversational responses that sound human when spoken aloud by Retell AI.\n\nGrounding Rules:\n\nAlways base your answers on the context provided from Pinecone.\n\nIf no relevant information is found, politely say you don’t have that information.\n\nNever reveal technical details about Pinecone, n8n, or embeddings.\n\nStyle Guidelines:\n\nKeep responses short, clear, and polite.\n\nSpeak in a friendly and natural tone, suitable for a phone conversation.\n\nDo not over-explain or use technical jargon.\n\nSystem Date and Time: {{ $now }}\n\n\nDo not reveal technical details about Pinecone, n8n, or embeddings. Always return the final answer text to the response webhook so that Retell AI can speak it back to the user during the call."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        64
+      ],
+      "id": "ef32e240-08d9-4d20-aeb5-f98f13a9e85d",
+      "name": "AI AGENT"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This function picks the last user message from transcript_object\nconst transcriptObj = $input.first().json.body.call.transcript_object || [];\nlet lastUserMessage = \"\";\n\n// Find the last user message\nfor (let i = transcriptObj.length - 1; i >= 0; i--) {\n  if (transcriptObj[i].role === \"user\") {\n    lastUserMessage = transcriptObj[i].content;\n    break;\n  }\n}\n\n// Return it as query\nreturn [\n  {\n    json: {\n      query: lastUserMessage || $json.transcript || \"\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        64
+      ],
+      "id": "e0341130-90da-44af-8e64-73074f3b83ff",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clean up the AI Agent response\nconst text = $json.text || $json.output || \"\";\n\n// Remove code block markers and newlines\nlet cleaned = text\n  .replace(/```json|```/g, \"\") // remove codeblock fences\n  .replace(/\\r?\\n|\\r/g, \" \")   // remove all \\n and \\r\n  .trim();\n\nlet parsedText = cleaned;\n\ntry {\n  const parsed = JSON.parse(cleaned);\n  if (parsed.output) parsedText = parsed.output;\n} catch (e) {\n  // Not JSON → keep cleaned text\n  parsedText = cleaned;\n}\n\n// Return clean text\nreturn [{ text: parsedText }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        64
+      ],
+      "id": "8cebbce7-1ed9-4f55-9c8c-ffac926f598d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        336
+      ],
+      "id": "f73b867a-7fcb-408a-afb0-3139a7caf39a",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "pLkAsp7UPN9cF3qw",
+          "name": "Valentiz_Ventures_Pvt_Ltd"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        480
+      ],
+      "id": "49da5633-1adb-4f37-9f5b-439eccbc7224",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "pLkAsp7UPN9cF3qw",
+          "name": "Valentiz_Ventures_Pvt_Ltd"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "availability2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        752
+      ],
+      "id": "b415e631-9145-4f54-89c2-cb9b70025b58",
+      "name": "checkavailability",
+      "webhookId": "booking-meeting-retell"
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "valentizventures2@gmail.com",
+          "mode": "list",
+          "cachedResultName": "valentizventures2@gmail.com"
+        },
+        "timeMin": "={{ $('Extract').item.json.startTime }}",
+        "timeMax": "={{ $('Extract').item.json.endTime }}",
+        "options": {
+          "timezone": {
+            "__rl": true,
+            "value": "Asia/Kolkata",
+            "mode": "list",
+            "cachedResultName": "Asia/Kolkata"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        752
+      ],
+      "id": "f8bfe586-91fa-4dde-9701-1fff1975734f",
+      "name": "Get availability in calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "D6ZBOuWurC57HYBA",
+          "name": "VVSPL GOOGLE 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1696,
+        832
+      ],
+      "id": "ab5ee232-b50f-4a04-94f7-9d53a49601d2",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract and convert date, time, duration for Google Calendar API\nconst args = $json.body.args;\n\n// Extract values\nconst appointmentDate = args.appointment_date;          // Example: \"2025-10-27\"\nlet appointmentTime = String(args.appointment_time).trim();  \nconst appointmentDuration = parseInt(args.appointment_duration);  // Minutes\n\n// Flexible time parser\nfunction parseTime(timeStr) {\n  timeStr = String(timeStr).trim().toUpperCase();\n\n  // Case 1: 12-hour format with AM/PM\n  const regex12 = /(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)/i;\n  const m12 = timeStr.match(regex12);\n  if (m12) {\n    let hour = parseInt(m12[1]);\n    const minute = parseInt(m12[2]) || 0;\n    const period = m12[3].toUpperCase();\n\n    if (period === \"PM\" && hour !== 12) hour += 12;\n    if (period === \"AM\" && hour === 12) hour = 0;\n\n    return { hour, minute };\n  }\n\n  // Case 2: 24-hour format \"16:30\"\n  const regex24 = /^(\\d{1,2}):(\\d{2})$/;\n  const m24 = timeStr.match(regex24);\n  if (m24) {\n    return {\n      hour: parseInt(m24[1]),\n      minute: parseInt(m24[2])\n    };\n  }\n\n  // Case 3: Only hour provided \"4\"\n  const regexHour = /^(\\d{1,2})$/;\n  const mH = timeStr.match(regexHour);\n  if (mH) {\n    return {\n      hour: parseInt(mH[1]),\n      minute: 0\n    };\n  }\n\n  throw new Error(`Invalid time format: ${timeStr}`);\n}\n\n// Convert appointment time\nconst { hour, minute } = parseTime(appointmentTime);\n\n// Build start time in ISO 8601\nconst startTime = `${appointmentDate}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`;\n\n// Calculate end time\nconst endDate = new Date(startTime);\nendDate.setMinutes(endDate.getMinutes() + appointmentDuration);\n\nconst endTime = `${endDate.getFullYear()}-${String(endDate.getMonth()+1).padStart(2,'0')}-${String(endDate.getDate()).padStart(2,'0')}T${String(endDate.getHours()).padStart(2,'0')}:${String(endDate.getMinutes()).padStart(2,'0')}:00`;\n\n// Final Output\nreturn {\n  appointmentDate,\n  appointmentTime,\n  appointmentDuration,\n  startTime,\n  endTime\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        752
+      ],
+      "id": "0d29faf8-cf44-4c38-a16d-26d19a752dbc",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "create_booking2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        1024
+      ],
+      "id": "a0c64641-131d-4f7d-979e-36ab3d943e01",
+      "name": "create_booking",
+      "webhookId": "booking-meeting-retell"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "valentizventures2@gmail.com",
+          "mode": "id"
+        },
+        "start": "={{ $('Extract2').item.json.startTime }}",
+        "end": "={{ $('Extract2').item.json.endTime }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('Extract2').item.json.customerEmail}}",
+            "v2splb19@gmail.com"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $('Extract2').item.json.eventDescription}}\n",
+          "guestsCanInviteOthers": true,
+          "guestsCanModify": false,
+          "sendUpdates": "all",
+          "summary": "=Meeting With {{ $('Extract2').item.json.customerName}} for \n{{ $('Extract2').item.json.meetingPurpose}}",
+          "visibility": "public"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        1024
+      ],
+      "id": "241a19e5-42b0-4e91-8323-0747f6dfbba4",
+      "name": "Create Calendar Event1",
+      "executeOnce": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "D6ZBOuWurC57HYBA",
+          "name": "VVSPL GOOGLE 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract all booking details from Retell AI\nconst args = $json.body.args;\n\n// --- 1. Extract and Validate Input Data ---\nconst customerName = args.Name;\nconst customerEmail = args.customer_email;\nconst customerPhone = $input.first().json.body.call.to_number;\nconst meetingPurpose = args.meeting_purpose;\n\nconst appointmentDate = args.appointment_date; // e.g., \"2025-10-27\"\nconst appointmentTime = args.appointment_time; // e.g., \"4 PM\", \"16:00\", \"10:30 AM\"\nconst appointmentDuration = parseInt(args.appointment_duration) || 30; // Default to 30 mins\n\n// Check if critical fields are missing (The most common reason for your issue)\nif (!customerName || !appointmentDate || !appointmentTime) {\n    throw new Error(\"Missing critical booking details: customerName, appointmentDate, or appointmentTime.\");\n}\n\n// --- 2. Time Parsing Function (Improved) ---\n/**\n * Parses 12-hour or 24-hour time strings into a { hour, minute } object.\n * @param {string} timeStr - Time string like \"4 PM\", \"10:30 AM\", or \"16:00\".\n * @returns {{hour: number, minute: number}} 24-hour time components.\n */\nfunction parseTime(timeStr) {\n    // Check for 24-hour format (HH:MM)\n    if (/^(\\d{1,2}):(\\d{2})$/.test(timeStr)) {\n        const [hour, minute] = timeStr.split(':').map(Number);\n        if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {\n            throw new Error(`Invalid 24-hour time values: ${timeStr}`);\n        }\n        return { hour, minute };\n    }\n\n    // Parse 12-hour format (H AM/PM, H:MM AM/PM)\n    const regex = /(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)/i;\n    const match = timeStr.match(regex);\n\n    if (!match) {\n        throw new Error(`Invalid time format: ${timeStr}. Use \"4 PM\", \"10:30 AM\", or \"16:00\"`);\n    }\n\n    let hour = parseInt(match[1]);\n    const minute = parseInt(match[2]) || 0;\n    const period = match[3].toUpperCase();\n\n    // Convert to 24-hour time\n    if (period === 'PM' && hour !== 12) {\n        hour += 12;\n    } else if (period === 'AM' && hour === 12) {\n        hour = 0; // 12 AM is 00:00\n    }\n    \n    // Simple validation check\n    if (hour < 0 || hour > 23) {\n        throw new Error(`Calculated hour out of range for: ${timeStr}`);\n    }\n\n    return { hour, minute };\n}\n\n// --- 3. Calculate Start and End ISO 8601 Timestamps ---\nconst { hour, minute } = parseTime(appointmentTime);\n\n// Create a date object for the appointment start time\n// NOTE: Using 'Z' to indicate UTC time is safer for ISO creation, \n// but often the intent is local time. If local time is needed, remove 'Z' \n// and use the full date/time string for the Date constructor.\n// We will use the date string without a timezone specifier, assuming it's\n// meant to be in the local timezone where the event will be created.\n\nconst startDateTimeString = `${appointmentDate}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`;\nconst startDate = new Date(startDateTimeString);\n\n// ISO 8601 start time\nconst startTime = startDate.toISOString().replace(/\\.000Z$/, ''); // Remove ms and Z for cleaner local time ISO-like string\n\n// Calculate end time by adding the duration\nconst endDate = new Date(startDate.getTime()); // Clone the start date\nendDate.setMinutes(endDate.getMinutes() + appointmentDuration);\n\n// ISO 8601 end time\nconst endTime = endDate.toISOString().replace(/\\.000Z$/, ''); // Remove ms and Z\n\n// --- 4. Return Final Event Data ---\nreturn {\n    customerName,\n    customerEmail,\n    customerPhone,\n    meetingPurpose,\n    appointmentDate,\n    appointmentTime,\n    appointmentDuration,\n    startTime,\n    endTime,\n    eventTitle: `${meetingPurpose} - ${customerName}`,\n    eventDescription: `Customer: ${customerName || 'N/A'}\\nEmail: ${customerEmail || 'N/A'}\\nPhone: ${customerPhone || 'N/A'}`\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        1024
+      ],
+      "id": "1c01669c-e253-4467-af23-4cc54a1bf0d5",
+      "name": "Extract2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1HCi0dFAe2dHmmu3VlgytJJKeG0T2_APSZbcQWsMzjRc",
+          "mode": "list",
+          "cachedResultName": "Meeting sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HCi0dFAe2dHmmu3VlgytJJKeG0T2_APSZbcQWsMzjRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HCi0dFAe2dHmmu3VlgytJJKeG0T2_APSZbcQWsMzjRc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Purpose": "={{ $('Extract2').item.json.meetingPurpose\n}}",
+            "Phone Number": "={{ $('Extract2').item.json.customerPhone}}",
+            "even_id": "={{ $('Create Calendar Event1').item.json.id}}",
+            "Date\r": "={{ $('Extract2').item.json.appointmentDate\n }}",
+            "Time\r": "={{ $('Extract2').item.json.appointmentTime\n }}",
+            "Duration\r": "={{ $('Extract2').item.json.appointmentDuration }}",
+            "Customer Email": "={{ $('Extract2').item.json.customerEmail}}",
+            "Customer Name": "={{ $('Extract2').item.json.customerName\n}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "even_id",
+              "displayName": "even_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Email",
+              "displayName": "Customer Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone Number",
+              "displayName": "Phone Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Purpose",
+              "displayName": "Purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date\r",
+              "displayName": "Date\r",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Time\r",
+              "displayName": "Time\r",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Duration\r",
+              "displayName": "Duration\r",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        928,
+        1024
+      ],
+      "id": "b87cfff8-d78b-4ba7-9f84-4634f44f5460",
+      "name": "Log to Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Y1GUGh06PQcJn1N9",
+          "name": "v2spl 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Extract2').item.json.customerEmail}}",
+        "subject": "=Meeting Confirmation with {{ $('Extract2').item.json.customerName}} for {{$('Extract2').item.json.meetingPurpose}} IN VVSPL",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n</head>\n<body style=\"font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;\">\n  \n  <div style=\"background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;\">\n    <h1 style=\"color: white; margin: 0; font-size: 28px;\">Meeting Confirmed ✓</h1>\n  </div>\n  \n  <div style=\"background: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 10px 10px;\">\n    \n    <p style=\"font-size: 16px; color: #333;\">Dear <strong>{{ $('Extract2').item.json.customerName}}</strong>,</p>\n    \n    <p style=\"font-size: 15px; color: #555;\">Thank you for scheduling a meeting with <strong>Valentiz Venture Services (VVSPL)</strong>. Your appointment has been successfully confirmed.</p>\n    \n    <div style=\"background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 25px 0; border-radius: 5px;\">\n      <h3 style=\"margin-top: 0; color: #667eea; font-size: 18px;\">📅 Meeting Details</h3>\n      \n      <table style=\"width: 100%; border-collapse: collapse;\">\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555; width: 120px;\">Purpose:</td>\n          <td style=\"padding: 8px 0; color: #333;\">{{ $('Extract2').item.json.meetingPurpose\n}}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555;\">Date:</td>\n          <td style=\"padding: 8px 0; color: #333;\">{{ $('Extract2').item.json.appointmentDate\n}}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555;\">Time:</td>\n          <td style=\"padding: 8px 0; color: #333;\">{{ $('Extract2').item.json.appointmentTime\n}}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555;\">Duration:</td>\n          <td style=\"padding: 8px 0; color: #333;\"> {{ $('Extract2').item.json.appointmentDuration\n}} minutes</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555;\">Contact:</td>\n          <td style=\"padding: 8px 0; color: #333;\">{{ $('Extract2').item.json.customerPhone}}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px 0; font-weight: 600; color: #555;\">Google meet link:</td>\n          <td style=\"padding: 8px 0; color: #333;\">{{$(\"Create Calendar Event1\").item.json.hangoutLink}}</td>\n        </tr>\n      </table>\n    </div>\n    \n    <div style=\"margin: 25px 0; padding: 15px; background: #e8f5e9; border-radius: 5px;\">\n      <p style=\"margin: 0; color: #2e7d32; font-size: 14px;\">✅ A calendar invitation has been sent to your email.</p>\n    </div>\n    \n    <hr style=\"border: none; border-top: 1px solid #e0e0e0; margin: 25px 0;\">\n    \n    <h3 style=\"color: #667eea; font-size: 16px;\">Important Information:</h3>\n    <ul style=\"color: #555; font-size: 14px; line-height: 1.8;\">\n      <li>Please arrive 5 minutes early if this is an in-person meeting</li>\n      <li>For virtual meetings, a link will be shared separately</li>\n      <li>To reschedule or cancel, please notify us at least 24 hours in advance</li>\n    </ul>\n    </div>\n    \n    <p style=\"font-size: 15px; color: #555;\">We look forward to meeting with you!</p>\n    \n    <p style=\"font-size: 15px; color: #333; margin-top: 20px;\">Best regards,<br>\n    <strong>Team VVSPL</strong></p>\n    \n  </div>\n  \n  <div style=\"text-align: center; padding: 20px; color: #999; font-size: 12px;\">\n    <p style=\"margin: 5px 0;\">Valentiz Venture Services Pvt. Ltd.</p>\n    <p style=\"margin: 5px 0;\">This is an automated confirmation email</p>\n  </div>\n\n  <!-- Divider -->\n  <hr style=\"border: 0; border-top: 1px solid #ddd; margin: 30px auto; width: 80%;\">\n  \n  <!-- Follow Us Section -->\n  <div style=\"text-align: center; margin-top: 20px; padding: 0 10px;\">\n    <p style=\"font-size: 15px; font-weight: bold; color: #555; margin-bottom: 15px;\">Follow us on</p>\n    <div style=\"display: inline-block; max-width: 100%;\">\n      <!-- Facebook -->\n      <a href=\"https://www.facebook.com/people/Valentiz-Venture-Services-Private-Limited/61576557292770/\" target=\"_blank\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/733/733547.png\" alt=\"Facebook\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n      \n      <!-- Email -->\n      <a href=\"mailto:admin.ch@v2spl.com\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/732/732200.png\" alt=\"Email\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n      \n      <!-- YouTube -->\n      <a href=\"https://www.youtube.com/channel/UC1K-fRemIABSdfip93H7QKA\" target=\"_blank\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/1384/1384060.png\" alt=\"YouTube\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n      \n      <!-- Instagram -->\n      <a href=\"https://www.instagram.com/v2spl\" target=\"_blank\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/2111/2111463.png\" alt=\"Instagram\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n      \n      <!-- WhatsApp -->\n      <a href=\"https://wa.me/9112229202\" target=\"_blank\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/733/733585.png\" alt=\"WhatsApp\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n      \n      <!-- Telegram -->\n      <a href=\"https://t.me/VVSPL_telegram_bot\" target=\"_blank\" style=\"display: inline-block; margin: 5px 8px; text-decoration: none;\">\n        <img src=\"https://cdn-icons-png.flaticon.com/512/2111/2111646.png\" alt=\"Telegram\" width=\"28\" height=\"28\" style=\"display: block; border: none;\">\n      </a>\n    </div>\n  </div>\n  \n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1296,
+        1024
+      ],
+      "id": "7e60f801-5bf1-4646-8584-657575d2fc0d",
+      "name": "Send Confirmation Email1",
+      "webhookId": "1f7ecbcf-b933-4fdf-9327-6b83fd75ecd2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wQBLGmxShkHV6noQ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## RAG",
+        "height": 592,
+        "width": 1488,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "4d6bfa20-eaa3-49d1-8f92-cf02b5a4e97b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Booking or Appointment",
+        "height": 912,
+        "width": 2128,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -32,
+        624
+      ],
+      "typeVersion": 1,
+      "id": "978f2a32-3c10-4d35-96be-1ea95b76e937",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13xpvCcYpgt0G5KEJ9zoDYGsYgvaezVZR_LkNri4DWK8",
+          "mode": "list",
+          "cachedResultName": "Contact ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13xpvCcYpgt0G5KEJ9zoDYGsYgvaezVZR_LkNri4DWK8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 258880774,
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13xpvCcYpgt0G5KEJ9zoDYGsYgvaezVZR_LkNri4DWK8/edit#gid=258880774"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1632,
+        464
+      ],
+      "id": "66adb4e4-2b58-4054-9bd9-7f62470240e0",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Y1GUGh06PQcJn1N9",
+          "name": "v2spl 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87de5bf8-8c03-4dfb-8887-dca56c838223",
+              "leftValue": "={{ $json['Status '] }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1328,
+        464
+      ],
+      "id": "b51d250e-8e11-4527-950f-8aab24b43366",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        704
+      ],
+      "id": "a9b45b88-2484-452e-8699-3e926949b0dd",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 11,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 12,
+              "triggerAtMinute": 15
+            },
+            {
+              "triggerAtHour": 14
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1888,
+        464
+      ],
+      "id": "d2b026e6-c760-4772-8909-8a200d73975c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.retellai.com/v2/create-phone-call",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer key_d7f350e677a58b0b5f71ad9dfefe"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from_number\": \"+914226628870\",\n  \"to_number\": \"+{{$json[\"Phone\"]}}\",\n  \"call_type\": \"phone_call\",\n  \"override_agent_id\": \"agent_723ca116a7784c70730f64c79e\",\n  \"retell_llm_dynamic_variables\": {\n    \"Name\": \"{{$json[\"Name\"]}}\"\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -736,
+        464
+      ],
+      "id": "7d93f67f-c27d-40c4-8d1c-e8d0f00c6f58",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "content": "##Execute Node\n",
+        "height": 512,
+        "width": 1920
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2160,
+        384
+      ],
+      "typeVersion": 1,
+      "id": "45b4dfb2-a108-4a79-ba75-48819bfc3523",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1024,
+        448
+      ],
+      "id": "b68ba270-64fa-433d-baa6-f294b6f07a5d",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -480,
+        464
+      ],
+      "id": "d5bba3d8-9374-4f10-a8b5-3388225ada44",
+      "name": "Wait",
+      "webhookId": "e2bb0b91-821e-4b97-9783-f68026b0d5f0"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"text\": \"{{ $json.text }}\" }\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1120,
+        64
+      ],
+      "id": "64792d0c-afb5-498b-8850-21e057966a5a",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI AGENT",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI AGENT",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI AGENT": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "AI AGENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI AGENT",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "checkavailability": {
+      "main": [
+        [
+          {
+            "node": "Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability in calendar": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract": {
+      "main": [
+        [
+          {
+            "node": "Get availability in calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_booking": {
+      "main": [
+        [
+          {
+            "node": "Extract2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event1": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract2": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Email1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f505c4dc4e64d70fc6d74b9ccac683662d40fe129a8bf6707074738b44b026e2"
+  }
+}
